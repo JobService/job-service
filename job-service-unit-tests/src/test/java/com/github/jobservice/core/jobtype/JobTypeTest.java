@@ -19,6 +19,7 @@ import com.fasterxml.jackson.databind.node.TextNode;
 import com.github.jobservice.api.generated.model.WorkerAction;
 import com.github.jobservice.core.exceptions.BadRequestException;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Assertions;
@@ -70,6 +71,25 @@ public class JobTypeTest {
         expectedTaskData.put("jobId", "job id");
         expectedTaskData.put("parameters", "params");
         assertEquals(expectedTaskData, task.getTaskData(), "task data should be as returned by provided builder");
+    }
+
+    @Test
+    public void testJsltResultPreservesWorkerActionPayload() throws Exception {
+        final TaskBuilder builder = new JsltTaskBuilder(
+            "id", Collections.emptyMap(), Collections.emptyMap(), params -> {},
+            "{ \"taskClassifier\": \"classifier\", \"taskApiVersion\": 1, "
+                + "\"taskPipe\": \"task pipe\", \"taskData\": .parameters }");
+        final JobType jobType = new JobType("id", builder);
+        final String json = "{\"nested\":{\"value\":\"text\"},\"items\":[1,2.5,true,null],\"empty\":{}}";
+
+        final WorkerAction task = jobType.buildTask("partition", "job", JobTypeTestUtil.buildJson(json));
+
+        assertEquals("classifier", task.getTaskClassifier());
+        assertEquals(1, task.getTaskApiVersion().intValue());
+        assertEquals("task pipe", task.getTaskPipe());
+        assertEquals(
+            JobTypeTestUtil.buildJson(json),
+            JobTypeTestUtil.objectMapper.readTree(JobTypeTestUtil.objectMapper.writeValueAsString(task.getTaskData())));
     }
 
     @Test

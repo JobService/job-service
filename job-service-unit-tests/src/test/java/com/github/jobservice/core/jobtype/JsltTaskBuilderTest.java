@@ -50,6 +50,26 @@ public class JsltTaskBuilderTest {
         assertEquals(JobTypeTestUtil.convertJson(expectedTask), actualTask);
     }
 
+    @Test
+    public void testBuildPreservesJsonTypes() throws Exception {
+        final TaskBuilder builder = new JsltTaskBuilder(
+            "type", Collections.emptyMap(), Collections.emptyMap(), paramValidatorSuccess,
+            ".parameters");
+
+        for (final String json : new String[] {
+            "{\"count\":3,\"flags\":[true,null],\"nested\":{\"name\":\"value\"}}",
+            "[1,\"two\",false,null]",
+            "\"text\"",
+            "null",
+            "42",
+            "2.5",
+            "true"
+        }) {
+            final JsonNode parameters = JobTypeTestUtil.buildJson(json);
+            assertEquals(parameters, builder.build("partition id", "job id", parameters), json);
+        }
+    }
+
     @SuppressWarnings({"ResultOfObjectAllocationIgnored", "ThrowableResultIgnored"})
     @Test
     public void testBuildWithIncorrectScriptSyntax() throws Exception {

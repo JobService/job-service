@@ -15,8 +15,10 @@
  */
 package com.github.jobservice.core.jobtype;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.cafapi.common.util.jackson.JacksonMigrationFunctions;
 import com.github.jobservice.core.exceptions.BadRequestException;
 import com.schibsted.spt.data.jslt.Expression;
 import com.schibsted.spt.data.jslt.JsltException;
@@ -96,7 +98,10 @@ final class JsltTaskBuilder implements TaskBuilder {
         final JsonNode inputJson = objectMapper.convertValue(input, JsonNode.class);
 
         try {
-            return script.apply(inputJson);
+            final tools.jackson.databind.JsonNode result = script.apply(JacksonMigrationFunctions.toJackson3(inputJson));
+            return objectMapper.readTree(result.toString());
+        } catch (final JsonProcessingException e) {
+            throw new InvalidJobTypeDefinitionException(jobTypeId + ": unable to convert taskScript result", e);
         } catch (final JsltException e) {
             // an explicitly thrown error is distinguished by its message prefix and lack of
             // location information
